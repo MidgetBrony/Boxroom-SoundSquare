@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "boxroom-sound-square",
   "name": "Sound Square",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "author": "MidgetBrony",
-  "description": "A configurable FMOD-powered sound region with MP3 selection, entry/exit triggers, looping, volume and 3D distance controls.",
+  "description": "A configurable SFX-bus sound region with MP3 selection, entry/exit triggers, looping, volume and FMOD 3D distance controls.",
   "repository": "",
   "requirements": { "melonLoader": "0.7.0" },
   "dependencies": [

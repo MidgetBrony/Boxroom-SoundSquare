@@ -27,6 +27,11 @@ its configuration menu. Each square can select an MP3, loop while the player is
 inside, set volume, choose entry and exit playback, and tune full-volume range,
 audible distance, and distance falloff. Imported MP3s are copied to
 `UserData/SoundSquare/Audio`, while all per-square configuration is stored in
-the room save. MP3 playback uses BOXROOM's native FMOD music bus and 3D channel
+the room save. MP3 playback uses BOXROOM's native FMOD loading and 3D channel
 positioning, matching the game's music player path.
+
+### Beta 1.0 update 4
+
+Sound Square playback is routed through BOXROOM's existing `bus:/SFX` bus and
+SFX volume mix rather than the music bus.
 

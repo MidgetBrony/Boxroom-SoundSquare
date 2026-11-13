@@ -222,13 +222,13 @@ internal sealed class SoundSquareRegion : MonoBehaviour
                 (settings.NaturalFalloff ? MODE._3D_INVERSEROLLOFF : MODE._3D_LINEARROLLOFF) |
                 (loop ? MODE.LOOP_NORMAL : MODE.LOOP_OFF);
             importedSound.setMode(soundMode);
-            if (!SoundSquareFmod.TryGetMusicGroup(out FMOD.ChannelGroup musicGroup))
+            if (!SoundSquareFmod.TryGetSfxGroup(out FMOD.ChannelGroup sfxGroup))
             {
-                MelonLoader.MelonLogger.Warning("[Sound Square] BOXROOM music bus is unavailable.");
+                MelonLoader.MelonLogger.Warning("[Sound Square] BOXROOM SFX bus is unavailable.");
                 return;
             }
             RESULT result = RuntimeManager.CoreSystem.playSound(
-                importedSound, musicGroup, true, out importedChannel);
+                importedSound, sfxGroup, true, out importedChannel);
             if (result != RESULT.OK || !importedChannel.hasHandle())
             {
                 MelonLoader.MelonLogger.Warning($"[Sound Square] FMOD playSound failed: {result}");
@@ -305,32 +305,33 @@ internal sealed class SoundSquareRegion : MonoBehaviour
 
 internal static class SoundSquareFmod
 {
-    private static Bus musicBus;
+    private const string SfxBusPath = "bus:/SFX";
+    private static Bus sfxBus;
     private static bool locked;
 
-    internal static bool TryGetMusicGroup(out FMOD.ChannelGroup group)
+    internal static bool TryGetSfxGroup(out FMOD.ChannelGroup group)
     {
         group = default;
-        if (!musicBus.isValid())
+        if (!sfxBus.isValid())
         {
-            try { musicBus = RuntimeManager.GetBus("bus:/Music"); }
+            try { sfxBus = RuntimeManager.GetBus(SfxBusPath); }
             catch (BusNotFoundException) { return false; }
         }
         if (!locked)
         {
-            RESULT result = musicBus.lockChannelGroup();
+            RESULT result = sfxBus.lockChannelGroup();
             if (result != RESULT.OK) return false;
             locked = true;
             RuntimeManager.StudioSystem.flushCommands();
         }
-        return musicBus.getChannelGroup(out group) == RESULT.OK && group.hasHandle();
+        return sfxBus.getChannelGroup(out group) == RESULT.OK && group.hasHandle();
     }
 
     internal static void Shutdown()
     {
-        if (locked && musicBus.isValid()) musicBus.unlockChannelGroup();
+        if (locked && sfxBus.isValid()) sfxBus.unlockChannelGroup();
         locked = false;
-        musicBus.clearHandle();
+        sfxBus.clearHandle();
     }
 }
 
