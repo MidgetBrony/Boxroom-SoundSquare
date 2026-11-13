@@ -7,8 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Boxroom_SoundSquare</AssemblyName>
     <RootNamespace>BoxroomSoundSquare</RootNamespace>
-    <AssemblyVersion>1.0.0.2</AssemblyVersion>
-    <FileVersion>1.0.0.2</FileVersion>
+    <AssemblyVersion>1.0.0.3</AssemblyVersion>
+    <FileVersion>1.0.0.3</FileVersion>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Assembly-CSharp" HintPath="$(GamePath)\BOXROOM_Data\Managed\Assembly-CSharp.dll" />
@@ -19,6 +19,9 @@
     <Reference Include="UnityEngine.PhysicsModule" HintPath="$(GamePath)\BOXROOM_Data\Managed\UnityEngine.PhysicsModule.dll" />
     <Reference Include="UnityEngine.AudioModule" HintPath="$(GamePath)\BOXROOM_Data\Managed\UnityEngine.AudioModule.dll" />
     <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(GamePath)\BOXROOM_Data\Managed\UnityEngine.ImageConversionModule.dll" />
+    <Reference Include="UnityEngine.JSONSerializeModule" HintPath="$(GamePath)\BOXROOM_Data\Managed\UnityEngine.JSONSerializeModule.dll" />
+    <Reference Include="ModsPanel" HintPath="$(GamePath)\Mods\ModsPanel.dll" />
+    <Reference Include="FMODUnity" HintPath="$(GamePath)\BOXROOM_Data\Managed\FMODUnity.dll" />
   </ItemGroup>
   <Target Name="ValidatePaths" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'$(GamePath)' == '' or !Exists('$(GamePath)\BOXROOM.exe')" Text="Set GamePath to the BOXROOM installation using Directory.Build.user.props or -p:GamePath=..." />

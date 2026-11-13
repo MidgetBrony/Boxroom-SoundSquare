@@ -20,3 +20,13 @@ Construction visibility now follows BOXROOM's tool change directly and uses an
 opaque cyan material so committed squares remain visible after the placement
 preview material is removed.
 
+### Beta 1.0 update 3
+
+Right-click a visible Sound Square while a construction tool is active to open
+its configuration menu. Each square can select an MP3, loop while the player is
+inside, set volume, choose entry and exit playback, and tune full-volume range,
+audible distance, and distance falloff. Imported MP3s are copied to
+`UserData/SoundSquare/Audio`, while all per-square configuration is stored in
+the room save. MP3 playback uses BOXROOM's native FMOD music bus and 3D channel
+positioning, matching the game's music player path.
+

@@ -2,11 +2,17 @@
   "schemaVersion": 1,
   "id": "boxroom-sound-square",
   "name": "Sound Square",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "author": "MidgetBrony",
-  "description": "A placeable floor region that plays a spatial chime when crossed. Visible in construction mode and invisible during normal play.",
+  "description": "A configurable FMOD-powered sound region with MP3 selection, entry/exit triggers, looping, volume and 3D distance controls.",
   "repository": "",
   "requirements": { "melonLoader": "0.7.0" },
-  "dependencies": []
+  "dependencies": [
+    {
+      "manifest": "https://raw.githubusercontent.com/MidgetBrony/ModsPanel/master/manifest.json",
+      "minimumVersion": "2.7.3",
+      "required": true
+    }
+  ]
 }
 

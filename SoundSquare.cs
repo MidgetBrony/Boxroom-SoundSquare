@@ -1,3 +1,6 @@
+using FMOD;
+using FMOD.Studio;
+using FMODUnity;
 using SteamShelf.Placeables;
 using SteamShelf.PlayerTools;
 using SteamShelf.Save;
@@ -49,21 +52,47 @@ internal static class SoundSquareFactory
 internal sealed class SoundSquarePlaceable : MonoBehaviour, IPlaceable
 {
     private PlaceableSaveState state;
+    private SoundSquareSettings settings = new();
     public PlaceableSaveState SaveState => state;
+    internal SoundSquareSettings Settings => settings;
 
-    public void PopulateFromLoad(PlaceableSaveState saveState) => state = saveState;
-    public void LinkSaveState(PlaceableSaveState saveState) => state = saveState;
-    public void RefreshSaveStateReference(PlaceableSaveState newState) => state = newState;
-    public void OnPlaced() { }
+    public void PopulateFromLoad(PlaceableSaveState saveState) => ApplyState(saveState);
+    public void LinkSaveState(PlaceableSaveState saveState) => ApplyState(saveState);
+    public void RefreshSaveStateReference(PlaceableSaveState newState) => ApplyState(newState);
+    public void OnPlaced() => SaveSettings();
     public void OnPickedUp() { }
     public void OnDeleted() { }
+
+    private void ApplyState(PlaceableSaveState saveState)
+    {
+        state = saveState;
+        settings = SoundSquareSettings.FromJson(saveState?.CustomData);
+        GetComponent<SoundSquareRegion>()?.ApplySettings(settings);
+    }
+
+    internal void ChangeSettings(Action<SoundSquareSettings> change)
+    {
+        change?.Invoke(settings);
+        settings.Normalize();
+        SaveSettings();
+        GetComponent<SoundSquareRegion>()?.ApplySettings(settings);
+    }
+
+    internal void SaveSettings()
+    {
+        if (state != null) state.CustomData = JsonUtility.ToJson(settings);
+    }
 }
 
 internal sealed class SoundSquareRegion : MonoBehaviour
 {
     private GameObject constructionVisual;
     private AudioSource audioSource;
-    private AudioClip chime;
+    private AudioClip defaultChime;
+    private FMOD.Sound importedSound;
+    private FMOD.Channel importedChannel;
+    private string loadedAudioFile = "";
+    private SoundSquareSettings settings = new();
     private bool playerInside;
     private bool lastConstructionVisible;
     private int nextModeCheckFrame;
@@ -77,12 +106,12 @@ internal sealed class SoundSquareRegion : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.loop = false;
         audioSource.spatialBlend = 1f;
-        audioSource.rolloffMode = AudioRolloffMode.Linear;
+        audioSource.rolloffMode = AudioRolloffMode.Logarithmic;
         audioSource.minDistance = 0.7f;
-        audioSource.maxDistance = 9f;
+        audioSource.maxDistance = 12f;
         audioSource.volume = 0.72f;
-        chime = SoundSquareAudio.CreateChime();
-        audioSource.clip = chime;
+        defaultChime = SoundSquareAudio.CreateChime();
+        audioSource.clip = defaultChime;
     }
 
     private void Start()
@@ -92,6 +121,8 @@ internal sealed class SoundSquareRegion : MonoBehaviour
             Transform found = transform.Find("Construction visual");
             if (found != null) constructionVisual = found.gameObject;
         }
+        SoundSquarePlaceable owner = GetComponent<SoundSquarePlaceable>();
+        ApplySettings(owner?.Settings ?? new SoundSquareSettings());
         RefreshConstructionVisibility(true);
     }
 
@@ -113,8 +144,14 @@ internal sealed class SoundSquareRegion : MonoBehaviour
         bool nowInside = Mathf.Abs(local.x) <= 0.5f && Mathf.Abs(local.z) <= 0.5f &&
                          local.y >= -0.75f && local.y <= 2.5f;
 
-        if (nowInside && !playerInside && audioSource != null)
-            audioSource.Play();
+        if (nowInside && !playerInside && settings.PlayOnEnter)
+            PlayConfigured(settings.Loop);
+        else if (!nowInside && playerInside)
+        {
+            if (settings.Loop) StopPlayback();
+            if (settings.PlayOnExit) PlayConfigured(false);
+        }
+        UpdateFmodPosition();
         playerInside = nowInside;
     }
 
@@ -145,7 +182,8 @@ internal sealed class SoundSquareRegion : MonoBehaviour
     private void OnDestroy()
     {
         SoundSquareVisibility.Unregister(this);
-        if (chime != null) UnityEngine.Object.Destroy(chime);
+        if (defaultChime != null) UnityEngine.Object.Destroy(defaultChime);
+        ReleaseImportedSound();
     }
 
     internal void ApplyConstructionVisibility(bool visible)
@@ -154,6 +192,182 @@ internal sealed class SoundSquareRegion : MonoBehaviour
         if (tag != null && tag.IsPreview) visible = true;
         lastConstructionVisible = visible;
         if (constructionVisual != null) constructionVisual.SetActive(visible);
+    }
+
+    internal void ApplySettings(SoundSquareSettings next)
+    {
+        settings = next ?? new SoundSquareSettings();
+        settings.Normalize();
+        if (audioSource == null) return;
+        audioSource.volume = settings.Volume;
+        audioSource.minDistance = settings.FullVolumeDistance;
+        audioSource.maxDistance = settings.MaxDistance;
+        audioSource.rolloffMode = settings.NaturalFalloff
+            ? AudioRolloffMode.Logarithmic
+            : AudioRolloffMode.Linear;
+        audioSource.loop = settings.Loop;
+        if (!string.Equals(loadedAudioFile, settings.AudioFile, StringComparison.Ordinal))
+            ReloadImportedSound();
+        ApplyFmodSettings();
+    }
+
+    internal void PreviewSound() => PlayConfigured(false);
+
+    private void PlayConfigured(bool loop)
+    {
+        if (importedSound.hasHandle())
+        {
+            if (importedChannel.hasHandle()) importedChannel.stop();
+            MODE soundMode = MODE._3D | MODE._3D_WORLDRELATIVE |
+                (settings.NaturalFalloff ? MODE._3D_INVERSEROLLOFF : MODE._3D_LINEARROLLOFF) |
+                (loop ? MODE.LOOP_NORMAL : MODE.LOOP_OFF);
+            importedSound.setMode(soundMode);
+            if (!SoundSquareFmod.TryGetMusicGroup(out FMOD.ChannelGroup musicGroup))
+            {
+                MelonLoader.MelonLogger.Warning("[Sound Square] BOXROOM music bus is unavailable.");
+                return;
+            }
+            RESULT result = RuntimeManager.CoreSystem.playSound(
+                importedSound, musicGroup, true, out importedChannel);
+            if (result != RESULT.OK || !importedChannel.hasHandle())
+            {
+                MelonLoader.MelonLogger.Warning($"[Sound Square] FMOD playSound failed: {result}");
+                return;
+            }
+            ApplyFmodSettings();
+            UpdateFmodPosition();
+            importedChannel.setPaused(false);
+            return;
+        }
+        if (audioSource == null || audioSource.clip == null) return;
+        audioSource.loop = loop;
+        audioSource.volume = settings.Volume;
+        audioSource.Play();
+    }
+
+    private void ReloadImportedSound()
+    {
+        ReleaseImportedSound();
+        loadedAudioFile = settings.AudioFile ?? "";
+        audioSource.Stop();
+        audioSource.clip = defaultChime;
+        string path = SoundSquareConfiguration.ResolveAudioPath(settings.AudioFile);
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+        MODE mode = MODE._3D | MODE._3D_WORLDRELATIVE | MODE.CREATESTREAM |
+            (settings.NaturalFalloff ? MODE._3D_INVERSEROLLOFF : MODE._3D_LINEARROLLOFF);
+        RESULT result = RuntimeManager.CoreSystem.createSound(path, mode, out importedSound);
+        if (result != RESULT.OK || !importedSound.hasHandle())
+        {
+            MelonLoader.MelonLogger.Warning($"[Sound Square] FMOD could not load '{Path.GetFileName(path)}': {result}");
+            importedSound.clearHandle();
+        }
+    }
+
+    private void ApplyFmodSettings()
+    {
+        if (!importedChannel.hasHandle()) return;
+        importedChannel.setMode(
+            MODE._3D | MODE._3D_WORLDRELATIVE |
+            (settings.NaturalFalloff ? MODE._3D_INVERSEROLLOFF : MODE._3D_LINEARROLLOFF) |
+            (settings.Loop ? MODE.LOOP_NORMAL : MODE.LOOP_OFF));
+        importedChannel.setVolume(settings.Volume);
+        importedChannel.set3DMinMaxDistance(settings.FullVolumeDistance, settings.MaxDistance);
+    }
+
+    private void StopPlayback()
+    {
+        if (audioSource != null) audioSource.Stop();
+        if (importedChannel.hasHandle()) importedChannel.stop();
+    }
+
+    private void UpdateFmodPosition()
+    {
+        if (!importedChannel.hasHandle()) return;
+        FMOD.VECTOR position = transform.position.ToFMODVector();
+        FMOD.VECTOR velocity = Vector3.zero.ToFMODVector();
+        importedChannel.set3DAttributes(ref position, ref velocity);
+    }
+
+    private void ReleaseImportedSound()
+    {
+        if (importedChannel.hasHandle())
+        {
+            importedChannel.stop();
+            importedChannel.clearHandle();
+        }
+        if (importedSound.hasHandle())
+        {
+            importedSound.release();
+            importedSound.clearHandle();
+        }
+    }
+}
+
+internal static class SoundSquareFmod
+{
+    private static Bus musicBus;
+    private static bool locked;
+
+    internal static bool TryGetMusicGroup(out FMOD.ChannelGroup group)
+    {
+        group = default;
+        if (!musicBus.isValid())
+        {
+            try { musicBus = RuntimeManager.GetBus("bus:/Music"); }
+            catch (BusNotFoundException) { return false; }
+        }
+        if (!locked)
+        {
+            RESULT result = musicBus.lockChannelGroup();
+            if (result != RESULT.OK) return false;
+            locked = true;
+            RuntimeManager.StudioSystem.flushCommands();
+        }
+        return musicBus.getChannelGroup(out group) == RESULT.OK && group.hasHandle();
+    }
+
+    internal static void Shutdown()
+    {
+        if (locked && musicBus.isValid()) musicBus.unlockChannelGroup();
+        locked = false;
+        musicBus.clearHandle();
+    }
+}
+
+[Serializable]
+internal sealed class SoundSquareSettings
+{
+    public string AudioFile = "";
+    public bool Loop;
+    public float Volume = 0.72f;
+    public bool PlayOnEnter = true;
+    public bool PlayOnExit;
+    public float FullVolumeDistance = 0.7f;
+    public float MaxDistance = 12f;
+    public bool NaturalFalloff = true;
+
+    internal void Normalize()
+    {
+        AudioFile ??= "";
+        Volume = Mathf.Clamp01(Volume);
+        FullVolumeDistance = Mathf.Clamp(FullVolumeDistance, 0.1f, 10f);
+        MaxDistance = Mathf.Clamp(MaxDistance, FullVolumeDistance, 50f);
+    }
+
+    internal static SoundSquareSettings FromJson(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new SoundSquareSettings();
+        try
+        {
+            SoundSquareSettings value = JsonUtility.FromJson<SoundSquareSettings>(json) ?? new SoundSquareSettings();
+            value.Normalize();
+            return value;
+        }
+        catch (Exception exception)
+        {
+            MelonLoader.MelonLogger.Warning($"[Sound Square] Invalid saved settings; using defaults: {exception.Message}");
+            return new SoundSquareSettings();
+        }
     }
 }
 
