@@ -14,3 +14,9 @@ steps into its region.
 The trigger footprint follows the square's placed scale. This beta uses a built-in
 spatial chime and does not require an asset bundle.
 
+### Beta 1.0 update 2
+
+Construction visibility now follows BOXROOM's tool change directly and uses an
+opaque cyan material so committed squares remain visible after the placement
+preview material is removed.
+

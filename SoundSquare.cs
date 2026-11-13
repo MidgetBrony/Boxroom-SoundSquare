@@ -72,6 +72,7 @@ internal sealed class SoundSquareRegion : MonoBehaviour
 
     private void Awake()
     {
+        SoundSquareVisibility.Register(this);
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.loop = false;
@@ -119,12 +120,14 @@ internal sealed class SoundSquareRegion : MonoBehaviour
 
     private void RefreshConstructionVisibility(bool force)
     {
-        bool visible = IsConstructionMode();
+        bool visible = SoundSquareVisibility.IsConstructionMode || IsConstructionMode();
         PlacementTag tag = GetComponent<PlacementTag>();
         if (tag != null && tag.IsPreview) visible = true;
         if (!force && visible == lastConstructionVisible) return;
         lastConstructionVisible = visible;
         if (constructionVisual != null) constructionVisual.SetActive(visible);
+        if (tag != null && !tag.IsPreview)
+            MelonLoader.MelonLogger.Msg($"[Sound Square] Construction visual {(visible ? "shown" : "hidden")}.");
     }
 
     private static bool IsConstructionMode()
@@ -141,7 +144,41 @@ internal sealed class SoundSquareRegion : MonoBehaviour
 
     private void OnDestroy()
     {
+        SoundSquareVisibility.Unregister(this);
         if (chime != null) UnityEngine.Object.Destroy(chime);
+    }
+
+    internal void ApplyConstructionVisibility(bool visible)
+    {
+        PlacementTag tag = GetComponent<PlacementTag>();
+        if (tag != null && tag.IsPreview) visible = true;
+        lastConstructionVisible = visible;
+        if (constructionVisual != null) constructionVisual.SetActive(visible);
+    }
+}
+
+internal static class SoundSquareVisibility
+{
+    private static readonly List<SoundSquareRegion> Regions = new();
+    internal static bool IsConstructionMode { get; private set; }
+
+    internal static void Register(SoundSquareRegion region)
+    {
+        if (region != null && !Regions.Contains(region)) Regions.Add(region);
+    }
+
+    internal static void Unregister(SoundSquareRegion region) => Regions.Remove(region);
+
+    internal static void SetConstructionMode(bool visible)
+    {
+        IsConstructionMode = visible;
+        for (int i = Regions.Count - 1; i >= 0; i--)
+        {
+            SoundSquareRegion region = Regions[i];
+            if (region == null) Regions.RemoveAt(i);
+            else region.ApplyConstructionVisibility(visible);
+        }
+        MelonLoader.MelonLogger.Msg($"[Sound Square] Tool mode changed; construction visuals {(visible ? "enabled" : "disabled")} for {Regions.Count} region(s).");
     }
 }
 
@@ -184,9 +221,17 @@ internal static class SoundSquareArt
 
     internal static Material CreateConstructionMaterial()
     {
-        Shader shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
-        Material material = new(shader) { color = Cyan };
-        if (material.HasProperty("_Mode")) material.SetFloat("_Mode", 3f);
+        Shader shader = Shader.Find("Unlit/Color") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+        // Opaque on purpose. BOXROOM's placement preview materials prove the
+        // geometry is valid, while the old transparent runtime material could
+        // disappear after the preview override was removed.
+        Material material = new(shader) { color = new Color(Cyan.r, Cyan.g, Cyan.b, 1f) };
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", material.color);
+        if (material.HasProperty("_EmissionColor"))
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", new Color(0.03f, 0.38f, 0.48f, 1f));
+        }
         return material;
     }
 

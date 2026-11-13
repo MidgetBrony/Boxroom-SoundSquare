@@ -5,7 +5,7 @@ using SteamShelf.Placeables;
 using SteamShelf.PlayerTools;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.0-beta.1", "MidgetBrony")]
+[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.0-beta.2", "MidgetBrony")]
 [assembly: MelonGame("NestedLoop", "BOXROOM")]
 
 namespace BoxroomSoundSquare;
@@ -29,7 +29,7 @@ public sealed class Core : MelonMod
         Icon = SoundSquareArt.CreateIcon();
 
         RegisterLive();
-        LoggerInstance.Msg("Registered Sound Square Beta 1.0 in BOXROOM's Mods catalogue.");
+        LoggerInstance.Msg("Registered Sound Square Beta 1.0 update 2 in BOXROOM's Mods catalogue.");
     }
 
     public override void OnDeinitializeMelon()
@@ -103,5 +103,20 @@ internal static class SoundSquareSpritePatch
         __result = Task.FromResult(Core.Icon);
         return false;
     }
+}
+
+// The controller owns BOXROOM's authoritative construction-tool transition.
+// Drive every placed square from that transition, rather than relying only on
+// per-frame type discovery (which can occur before a scene controller is ready).
+[HarmonyPatch(typeof(PlayerToolController), nameof(PlayerToolController.SetActiveTool))]
+internal static class ConstructionToolVisibilityPatch
+{
+    private static void Postfix(EToolType type) =>
+        SoundSquareVisibility.SetConstructionMode(IsConstructionTool(type));
+
+    private static bool IsConstructionTool(EToolType type) =>
+        type == EToolType.RoomExpansion || type == EToolType.Placeable ||
+        type == EToolType.Material || type == EToolType.Deletion ||
+        type == EToolType.Skirting || type == EToolType.MoveTool;
 }
 
