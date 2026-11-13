@@ -1,0 +1,7 @@
+bin/
+obj/
+Directory.Build.user.props
+*.user
+*.zip
+SHA256SUMS.txt
+

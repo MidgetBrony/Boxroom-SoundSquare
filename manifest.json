@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "boxroom-sound-square",
+  "name": "Sound Square",
+  "version": "1.0.0-beta.1",
+  "author": "MidgetBrony",
+  "description": "A placeable floor region that plays a spatial chime when crossed. Visible in construction mode and invisible during normal play.",
+  "repository": "",
+  "requirements": { "melonLoader": "0.7.0" },
+  "dependencies": []
+}
+
