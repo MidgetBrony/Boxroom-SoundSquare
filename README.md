@@ -43,3 +43,10 @@ FMOD loading, and playback now emit targeted diagnostics to the MelonLoader log.
 Placement-preview clones are explicitly excluded so the menu always edits the
 committed square and its linked room-save state.
 
+### Beta 1.0 update 6
+
+Audio selection now supports the same four formats as BOXROOM's album library:
+MP3, WAV, FLAC, and OGG. Sound Square previews have a zero overlap-blocking mask,
+so they can always be placed through furniture or on top of other regions while
+retaining their collider for later configuration and deletion.
+

@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "boxroom-sound-square",
   "name": "Sound Square",
-  "version": "1.0.0-beta.5",
+  "version": "1.0.0-beta.6",
   "author": "MidgetBrony",
-  "description": "A configurable SFX-bus sound region with MP3 selection, entry/exit triggers, looping, volume and FMOD 3D distance controls.",
+  "description": "A non-blocking configurable SFX region with MP3, WAV, FLAC and OGG support, entry/exit triggers, looping, volume and FMOD 3D controls.",
   "repository": "",
   "requirements": { "melonLoader": "0.7.0" },
   "dependencies": [

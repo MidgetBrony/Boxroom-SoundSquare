@@ -5,7 +5,7 @@ using SteamShelf.Placeables;
 using SteamShelf.PlayerTools;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.0-beta.5", "MidgetBrony")]
+[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.0-beta.6", "MidgetBrony")]
 [assembly: MelonGame("NestedLoop", "BOXROOM")]
 
 namespace BoxroomSoundSquare;
@@ -29,7 +29,7 @@ public sealed class Core : MelonMod
         Icon = SoundSquareArt.CreateIcon();
 
         RegisterLive();
-        LoggerInstance.Msg("Registered Sound Square Beta 1.0 update 5 in BOXROOM's Mods catalogue.");
+        LoggerInstance.Msg("Registered Sound Square Beta 1.0 update 6 in BOXROOM's Mods catalogue.");
     }
 
     public override void OnDeinitializeMelon()
@@ -119,5 +119,21 @@ internal static class ConstructionToolVisibilityPatch
         type == EToolType.RoomExpansion || type == EToolType.Placeable ||
         type == EToolType.Material || type == EToolType.Deletion ||
         type == EToolType.Skirting || type == EToolType.MoveTool;
+}
+
+// Sound regions are deliberately allowed to overlap furniture, walls, and one
+// another. Keep the preview collider for selection, but remove only the overlap
+// mask that ObjectPlacer uses to reject a commit.
+[HarmonyPatch(typeof(ObjectPlacer), nameof(ObjectPlacer.Begin))]
+internal static class NonBlockingSoundSquarePlacementPatch
+{
+    private static void Postfix(ObjectPlacer __instance, GameObject prefab)
+    {
+        if (prefab?.GetComponent<SoundSquarePlaceable>() == null) return;
+        PlacedObject previewState = AccessTools.Field(typeof(ObjectPlacer), "placedObject")
+            ?.GetValue(__instance) as PlacedObject;
+        if (previewState != null) previewState.blockingMask = 0;
+        MelonLogger.Msg("[Sound Square] Placement overlap blocking disabled.");
+    }
 }
 

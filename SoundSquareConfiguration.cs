@@ -43,6 +43,8 @@ internal static class SoundSquareConfigurationInputPatch
 internal static class SoundSquareConfiguration
 {
     private const string OwnerId = "MidgetBrony.SoundSquare.Configuration";
+    private static readonly HashSet<string> SupportedExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".wav", ".flac", ".ogg" };
     private static string AudioDirectory =>
         Path.Combine(MelonEnvironment.UserDataDirectory, "SoundSquare", "Audio");
 
@@ -59,7 +61,7 @@ internal static class SoundSquareConfiguration
         ModMenu menu = ModsUi.CreateMenu(OwnerId, "SOUND SQUARE", AudioLabel(square.Settings));
         menu.Eyebrow = "REGION AUDIO";
         MelonLogger.Msg($"[Sound Square] Opening configuration: {JsonUtility.ToJson(square.Settings)}");
-        menu.AddButton("Choose MP3 sound file", () => ChooseMp3(square), AudioLabel(square.Settings))
+        menu.AddButton("Choose sound file", () => ChooseAudio(square), AudioLabel(square.Settings))
             .AddToggle("Loop while inside", () => square.Settings.Loop,
                 value => square.ChangeSettings(settings => settings.Loop = value))
             .AddSlider("Volume", () => square.Settings.Volume,
@@ -88,35 +90,36 @@ internal static class SoundSquareConfiguration
         menu.Show();
     }
 
-    private static void ChooseMp3(SoundSquarePlaceable square)
+    private static void ChooseAudio(SoundSquarePlaceable square)
     {
         try
         {
-            MelonLogger.Msg("[Sound Square] Opening MP3 file picker.");
+            MelonLogger.Msg("[Sound Square] Opening audio file picker.");
             Directory.CreateDirectory(AudioDirectory);
             string[] files = StandaloneFileBrowser.OpenFilePanel(
-                "Choose Sound Square MP3", "",
-                new[] { new ExtensionFilter("MP3 audio", "mp3") }, false);
+                "Choose Sound Square Audio", "",
+                new[] { new ExtensionFilter("Audio", "mp3", "wav", "flac", "ogg") }, false);
             if (files == null || files.Length == 0 || string.IsNullOrWhiteSpace(files[0])) return;
             string source = files[0];
-            if (!File.Exists(source) || !Path.GetExtension(source).Equals(".mp3", StringComparison.OrdinalIgnoreCase))
+            string extension = Path.GetExtension(source).ToLowerInvariant();
+            if (!File.Exists(source) || !SupportedExtensions.Contains(extension))
             {
-                ModsUi.ShowToast("Choose a valid MP3 file.");
+                ModsUi.ShowToast("Choose an MP3, WAV, FLAC, or OGG file.");
                 return;
             }
 
             string safeStem = Sanitize(Path.GetFileNameWithoutExtension(source));
-            string fileName = $"{safeStem}-{Guid.NewGuid():N}.mp3";
+            string fileName = $"{safeStem}-{Guid.NewGuid():N}{extension}";
             File.Copy(source, Path.Combine(AudioDirectory, fileName), false);
-            MelonLogger.Msg($"[Sound Square] Copied MP3 to user data as '{fileName}'.");
+            MelonLogger.Msg($"[Sound Square] Copied audio to user data as '{fileName}'.");
             square.ChangeSettings(settings => settings.AudioFile = fileName);
             ModsUi.ShowToast($"Sound Square loaded {Path.GetFileName(source)}.");
             Show(square);
         }
         catch (Exception exception)
         {
-            MelonLogger.Error($"[Sound Square] MP3 selection failed: {exception}");
-            ModsUi.ShowToast("The MP3 could not be loaded.");
+            MelonLogger.Error($"[Sound Square] Audio selection failed: {exception}");
+            ModsUi.ShowToast("The audio file could not be loaded.");
         }
     }
 
@@ -125,8 +128,10 @@ internal static class SoundSquareConfiguration
         if (settings == null || string.IsNullOrWhiteSpace(settings.AudioFile)) return "Built-in chime";
         string path = ResolveAudioPath(settings.AudioFile);
         string name = Path.GetFileName(settings.AudioFile);
-        int separator = name.LastIndexOf('-');
-        if (separator > 0) name = name.Substring(0, separator) + ".mp3";
+        string extension = Path.GetExtension(name);
+        string stem = Path.GetFileNameWithoutExtension(name);
+        int separator = stem.LastIndexOf('-');
+        if (separator > 0) name = stem.Substring(0, separator) + extension;
         return File.Exists(path) ? name : name + " (missing)";
     }
 
