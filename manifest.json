@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "boxroom-sound-square",
   "name": "Sound Square",
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0-beta.5",
   "author": "MidgetBrony",
   "description": "A configurable SFX-bus sound region with MP3 selection, entry/exit triggers, looping, volume and FMOD 3D distance controls.",
   "repository": "",

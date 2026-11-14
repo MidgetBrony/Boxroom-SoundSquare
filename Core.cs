@@ -5,7 +5,7 @@ using SteamShelf.Placeables;
 using SteamShelf.PlayerTools;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.0-beta.4", "MidgetBrony")]
+[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.0-beta.5", "MidgetBrony")]
 [assembly: MelonGame("NestedLoop", "BOXROOM")]
 
 namespace BoxroomSoundSquare;
@@ -29,7 +29,7 @@ public sealed class Core : MelonMod
         Icon = SoundSquareArt.CreateIcon();
 
         RegisterLive();
-        LoggerInstance.Msg("Registered Sound Square Beta 1.0 update 4 in BOXROOM's Mods catalogue.");
+        LoggerInstance.Msg("Registered Sound Square Beta 1.0 update 5 in BOXROOM's Mods catalogue.");
     }
 
     public override void OnDeinitializeMelon()

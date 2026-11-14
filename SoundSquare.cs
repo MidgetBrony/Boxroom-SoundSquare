@@ -55,6 +55,14 @@ internal sealed class SoundSquarePlaceable : MonoBehaviour, IPlaceable
     private SoundSquareSettings settings = new();
     public PlaceableSaveState SaveState => state;
     internal SoundSquareSettings Settings => settings;
+    internal bool IsCommittedSquare
+    {
+        get
+        {
+            PlacementTag tag = GetComponent<PlacementTag>();
+            return state != null && tag != null && !tag.IsPreview;
+        }
+    }
 
     public void PopulateFromLoad(PlaceableSaveState saveState) => ApplyState(saveState);
     public void LinkSaveState(PlaceableSaveState saveState) => ApplyState(saveState);
@@ -76,6 +84,8 @@ internal sealed class SoundSquarePlaceable : MonoBehaviour, IPlaceable
         settings.Normalize();
         SaveSettings();
         GetComponent<SoundSquareRegion>()?.ApplySettings(settings);
+        MelonLoader.MelonLogger.Msg(
+            $"[Sound Square] Settings applied (linked={state != null}): {JsonUtility.ToJson(settings)}");
     }
 
     internal void SaveSettings()
@@ -237,6 +247,9 @@ internal sealed class SoundSquareRegion : MonoBehaviour
             ApplyFmodSettings();
             UpdateFmodPosition();
             importedChannel.setPaused(false);
+            MelonLoader.MelonLogger.Msg(
+                $"[Sound Square] FMOD playback started (loop={loop}, volume={settings.Volume:0.00}, " +
+                $"distance={settings.FullVolumeDistance:0.0}-{settings.MaxDistance:0.0}m).");
             return;
         }
         if (audioSource == null || audioSource.clip == null) return;
@@ -260,6 +273,10 @@ internal sealed class SoundSquareRegion : MonoBehaviour
         {
             MelonLoader.MelonLogger.Warning($"[Sound Square] FMOD could not load '{Path.GetFileName(path)}': {result}");
             importedSound.clearHandle();
+        }
+        else
+        {
+            MelonLoader.MelonLogger.Msg($"[Sound Square] FMOD loaded '{Path.GetFileName(path)}'.");
         }
     }
 

@@ -35,3 +35,11 @@ positioning, matching the game's music player path.
 Sound Square playback is routed through BOXROOM's existing `bus:/SFX` bus and
 SFX volume mix rather than the music bus.
 
+### Beta 1.0 update 5
+
+The configuration screen now uses ModsPanel's established full modal path rather
+than its previously unused compact-window mode. Setting changes, MP3 selection,
+FMOD loading, and playback now emit targeted diagnostics to the MelonLoader log.
+Placement-preview clones are explicitly excluded so the menu always edits the
+committed square and its linked room-save state.
+

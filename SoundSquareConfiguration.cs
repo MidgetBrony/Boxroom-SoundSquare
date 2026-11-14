@@ -27,7 +27,10 @@ internal static class SoundSquareConfigurationInputPatch
         foreach (RaycastHit hit in hits.OrderBy(value => value.distance))
         {
             SoundSquarePlaceable square = hit.collider?.GetComponentInParent<SoundSquarePlaceable>();
-            if (square == null) continue;
+            // ObjectPlacer clones the component for its live placement preview.
+            // Editing that clone looks successful in the menu but it is discarded,
+            // so only a committed object with a linked save state is configurable.
+            if (square == null || !square.IsCommittedSquare) continue;
             // The same frame is later delivered to the active construction tool.
             // Consume secondary here so opening the menu cannot cancel a move.
             playerInput.SecondaryPressedThisFrame = false;
@@ -55,8 +58,7 @@ internal static class SoundSquareConfiguration
         SoundSquareRegion region = square.GetComponent<SoundSquareRegion>();
         ModMenu menu = ModsUi.CreateMenu(OwnerId, "SOUND SQUARE", AudioLabel(square.Settings));
         menu.Eyebrow = "REGION AUDIO";
-        menu.CompactWindow = true;
-        menu.Draggable = true;
+        MelonLogger.Msg($"[Sound Square] Opening configuration: {JsonUtility.ToJson(square.Settings)}");
         menu.AddButton("Choose MP3 sound file", () => ChooseMp3(square), AudioLabel(square.Settings))
             .AddToggle("Loop while inside", () => square.Settings.Loop,
                 value => square.ChangeSettings(settings => settings.Loop = value))
@@ -90,6 +92,7 @@ internal static class SoundSquareConfiguration
     {
         try
         {
+            MelonLogger.Msg("[Sound Square] Opening MP3 file picker.");
             Directory.CreateDirectory(AudioDirectory);
             string[] files = StandaloneFileBrowser.OpenFilePanel(
                 "Choose Sound Square MP3", "",
@@ -105,6 +108,7 @@ internal static class SoundSquareConfiguration
             string safeStem = Sanitize(Path.GetFileNameWithoutExtension(source));
             string fileName = $"{safeStem}-{Guid.NewGuid():N}.mp3";
             File.Copy(source, Path.Combine(AudioDirectory, fileName), false);
+            MelonLogger.Msg($"[Sound Square] Copied MP3 to user data as '{fileName}'.");
             square.ChangeSettings(settings => settings.AudioFile = fileName);
             ModsUi.ShowToast($"Sound Square loaded {Path.GetFileName(source)}.");
             Show(square);
