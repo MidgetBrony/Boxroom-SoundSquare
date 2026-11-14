@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "boxroom-sound-square",
   "name": "Sound Square",
-  "version": "1.0.0-beta.7",
+  "version": "1.0.0",
   "author": "MidgetBrony",
   "description": "A non-blocking configurable SFX region with MP3, WAV, FLAC and OGG support, entry/exit triggers, looping, volume and FMOD 3D controls.",
-  "repository": "",
+  "repository": "https://github.com/MidgetBrony/Boxroom-SoundSquare",
   "requirements": { "melonLoader": "0.7.0" },
   "dependencies": [
     {
@@ -13,6 +13,12 @@
       "minimumVersion": "2.7.3",
       "required": true
     }
-  ]
+  ],
+  "release": {
+    "provider": "github",
+    "asset": "Boxroom-SoundSquare-*.zip",
+    "checksumAsset": "SHA256SUMS.txt",
+    "destination": "Mods"
+  }
 }
 
