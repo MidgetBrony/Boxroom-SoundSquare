@@ -62,6 +62,7 @@ internal static class SoundSquareConfiguration
         menu.Eyebrow = "REGION AUDIO";
         MelonLogger.Msg($"[Sound Square] Opening configuration: {JsonUtility.ToJson(square.Settings)}");
         menu.AddButton("Choose sound file", () => ChooseAudio(square), AudioLabel(square.Settings))
+            .AddButton("Open audio cache folder", OpenAudioDirectory, AudioDirectory)
             .AddToggle("Loop while inside", () => square.Settings.Loop,
                 value => square.ChangeSettings(settings => settings.Loop = value))
             .AddSlider("Volume", () => square.Settings.Volume,
@@ -88,6 +89,22 @@ internal static class SoundSquareConfiguration
                 Show(square);
             });
         menu.Show();
+    }
+
+    private static void OpenAudioDirectory()
+    {
+        try
+        {
+            Directory.CreateDirectory(AudioDirectory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                "explorer.exe", AudioDirectory) { UseShellExecute = true });
+            MelonLogger.Msg($"[Sound Square] Opened audio cache: {AudioDirectory}");
+        }
+        catch (Exception exception)
+        {
+            MelonLogger.Error($"[Sound Square] Could not open audio cache: {exception}");
+            ModsUi.ShowToast("The Sound Square audio cache could not be opened.");
+        }
     }
 
     private static void ChooseAudio(SoundSquarePlaceable square)

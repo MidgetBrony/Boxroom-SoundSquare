@@ -50,3 +50,9 @@ MP3, WAV, FLAC, and OGG. Sound Square previews have a zero overlap-blocking mask
 so they can always be placed through furniture or on top of other regions while
 retaining their collider for later configuration and deletion.
 
+### Beta 1.0 update 7
+
+The configuration menu now includes **Open audio cache folder**, which creates
+`UserData/SoundSquare/Audio` when necessary and opens it directly in Windows
+Explorer.
+

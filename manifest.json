@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "boxroom-sound-square",
   "name": "Sound Square",
-  "version": "1.0.0-beta.6",
+  "version": "1.0.0-beta.7",
   "author": "MidgetBrony",
   "description": "A non-blocking configurable SFX region with MP3, WAV, FLAC and OGG support, entry/exit triggers, looping, volume and FMOD 3D controls.",
   "repository": "",
