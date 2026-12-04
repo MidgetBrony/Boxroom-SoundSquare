@@ -84,8 +84,6 @@ internal sealed class SoundSquarePlaceable : MonoBehaviour, IPlaceable
         settings.Normalize();
         SaveSettings();
         GetComponent<SoundSquareRegion>()?.ApplySettings(settings);
-        MelonLoader.MelonLogger.Msg(
-            $"[Sound Square] Settings applied (linked={state != null}): {JsonUtility.ToJson(settings)}");
     }
 
     internal void SaveSettings()
@@ -173,8 +171,6 @@ internal sealed class SoundSquareRegion : MonoBehaviour
         if (!force && visible == lastConstructionVisible) return;
         lastConstructionVisible = visible;
         if (constructionVisual != null) constructionVisual.SetActive(visible);
-        if (tag != null && !tag.IsPreview)
-            MelonLoader.MelonLogger.Msg($"[Sound Square] Construction visual {(visible ? "shown" : "hidden")}.");
     }
 
     private static bool IsConstructionMode()
@@ -247,9 +243,6 @@ internal sealed class SoundSquareRegion : MonoBehaviour
             ApplyFmodSettings();
             UpdateFmodPosition();
             importedChannel.setPaused(false);
-            MelonLoader.MelonLogger.Msg(
-                $"[Sound Square] FMOD playback started (loop={loop}, volume={settings.Volume:0.00}, " +
-                $"distance={settings.FullVolumeDistance:0.0}-{settings.MaxDistance:0.0}m).");
             return;
         }
         if (audioSource == null || audioSource.clip == null) return;
@@ -273,10 +266,6 @@ internal sealed class SoundSquareRegion : MonoBehaviour
         {
             MelonLoader.MelonLogger.Warning($"[Sound Square] FMOD could not load '{Path.GetFileName(path)}': {result}");
             importedSound.clearHandle();
-        }
-        else
-        {
-            MelonLoader.MelonLogger.Msg($"[Sound Square] FMOD loaded '{Path.GetFileName(path)}'.");
         }
     }
 
@@ -410,7 +399,6 @@ internal static class SoundSquareVisibility
             if (region == null) Regions.RemoveAt(i);
             else region.ApplyConstructionVisibility(visible);
         }
-        MelonLoader.MelonLogger.Msg($"[Sound Square] Tool mode changed; construction visuals {(visible ? "enabled" : "disabled")} for {Regions.Count} region(s).");
     }
 }
 

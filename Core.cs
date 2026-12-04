@@ -5,7 +5,7 @@ using SteamShelf.Placeables;
 using SteamShelf.PlayerTools;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.0", "MidgetBrony")]
+[assembly: MelonInfo(typeof(BoxroomSoundSquare.Core), "Sound Square", "1.0.2", "MidgetBrony")]
 [assembly: MelonGame("NestedLoop", "BOXROOM")]
 
 namespace BoxroomSoundSquare;
@@ -29,7 +29,6 @@ public sealed class Core : MelonMod
         Icon = SoundSquareArt.CreateIcon();
 
         RegisterLive();
-        LoggerInstance.Msg("Registered Sound Square 1.0.0 in BOXROOM's Mods catalogue.");
     }
 
     public override void OnDeinitializeMelon()
@@ -133,7 +132,6 @@ internal static class NonBlockingSoundSquarePlacementPatch
         PlacedObject previewState = AccessTools.Field(typeof(ObjectPlacer), "placedObject")
             ?.GetValue(__instance) as PlacedObject;
         if (previewState != null) previewState.blockingMask = 0;
-        MelonLogger.Msg("[Sound Square] Placement overlap blocking disabled.");
     }
 }
 

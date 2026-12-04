@@ -3,6 +3,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using ModsPanel;
 using SFB;
+using SteamShelf.ControlHints;
 using SteamShelf.Input;
 using SteamShelf.PlayerTools;
 using UnityEngine;
@@ -40,6 +41,7 @@ internal static class SoundSquareConfigurationInputPatch
     }
 }
 
+
 internal static class SoundSquareConfiguration
 {
     private const string OwnerId = "MidgetBrony.SoundSquare.Configuration";
@@ -60,7 +62,6 @@ internal static class SoundSquareConfiguration
         SoundSquareRegion region = square.GetComponent<SoundSquareRegion>();
         ModMenu menu = ModsUi.CreateMenu(OwnerId, "SOUND SQUARE", AudioLabel(square.Settings));
         menu.Eyebrow = "REGION AUDIO";
-        MelonLogger.Msg($"[Sound Square] Opening configuration: {JsonUtility.ToJson(square.Settings)}");
         menu.AddButton("Choose sound file", () => ChooseAudio(square), AudioLabel(square.Settings))
             .AddButton("Open audio cache folder", OpenAudioDirectory, AudioDirectory)
             .AddToggle("Loop while inside", () => square.Settings.Loop,
@@ -98,7 +99,6 @@ internal static class SoundSquareConfiguration
             Directory.CreateDirectory(AudioDirectory);
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
                 "explorer.exe", AudioDirectory) { UseShellExecute = true });
-            MelonLogger.Msg($"[Sound Square] Opened audio cache: {AudioDirectory}");
         }
         catch (Exception exception)
         {
@@ -111,7 +111,6 @@ internal static class SoundSquareConfiguration
     {
         try
         {
-            MelonLogger.Msg("[Sound Square] Opening audio file picker.");
             Directory.CreateDirectory(AudioDirectory);
             string[] files = StandaloneFileBrowser.OpenFilePanel(
                 "Choose Sound Square Audio", "",
@@ -128,7 +127,6 @@ internal static class SoundSquareConfiguration
             string safeStem = Sanitize(Path.GetFileNameWithoutExtension(source));
             string fileName = $"{safeStem}-{Guid.NewGuid():N}{extension}";
             File.Copy(source, Path.Combine(AudioDirectory, fileName), false);
-            MelonLogger.Msg($"[Sound Square] Copied audio to user data as '{fileName}'.");
             square.ChangeSettings(settings => settings.AudioFile = fileName);
             ModsUi.ShowToast($"Sound Square loaded {Path.GetFileName(source)}.");
             Show(square);
